@@ -1,0 +1,24 @@
+[
+  {
+    "product": "Banana",
+    "vendor": "Vendor_A",
+    "quantity": 357,
+    "delay_risk": 0.39,
+    "contract": [
+      "2. Late penalty: Vendor_A pays a penalty of 5 percent of the order value for each day of delay.",
+      "1. Delivery: Vendor_A must deliver all orders within 2 days of the order date."
+    ],
+    "status": "SENT"
+  },
+  {
+    "product": "Rice",
+    "vendor": "Vendor_A",
+    "quantity": 137,
+    "delay_risk": 0.23,
+    "contract": [
+      "2. Late penalty: Vendor_A pays a penalty of 5 percent of the order value for each day of delay.",
+      "1. Delivery: Vendor_A must deliver all orders within 2 days of the order date."
+    ],
+    "status": "SENT"
+  }
+]

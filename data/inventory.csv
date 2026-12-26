@@ -1,0 +1,9 @@
+product,stock,price,days_to_expiry,vendor
+Apple,254,483,9,Vendor_B
+Banana,49,287,23,Vendor_A
+Tomato,337,371,24,Vendor_A
+Potato,334,557,25,Vendor_A
+Milk,323,316,12,Vendor_A
+Bread,382,613,29,Vendor_B
+Rice,80,369,14,Vendor_A
+Cooking Oil,373,866,17,Vendor_B

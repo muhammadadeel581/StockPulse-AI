@@ -1,0 +1,19 @@
+name: CI
+on: [push]
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t retailiq-api .
+      - name: Run container
+        run: docker run -d -p 8000:8000 --name api retailiq-api
+      - name: Test API
+        run: |
+          sleep 15
+          curl --fail http://localhost:8000/forecast
+      - name: Show logs
+        if: always()
+        run: docker logs api
