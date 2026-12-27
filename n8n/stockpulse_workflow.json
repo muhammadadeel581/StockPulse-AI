@@ -1,0 +1,85 @@
+{
+  "name": "RetaillQ_Live_Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4d60b1ef-6785-4812-b2c3-fefb576840fe",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst eventType = payload.event_type || \"unknown\";\nconst sku = payload.sku || \"SKU-000\";\nconst vendorId = payload.vendor_id || \"Vendor_Unknown\";\nconst delayDays = Number(payload.delivery_delay_days || 0);\nconst stockLeft = Number(payload.stock_left || 0);\nconst predictedDemand = Number(payload.predicted_demand || 0);\nconst dayOfMonth = Number(payload.day_of_month || new Date().getDate());\n\nlet priority = \"normal\";\nlet action = \"log_only\";\nlet ownerMessage = \"\";\n\nif (eventType === \"vendor_delivery_check\") {\n  if (delayDays >= 4 || (dayOfMonth >= 15 && delayDays > 0)) {\n    priority = \"critical\";\n    action = \"cancel_warning_and_reassign\";\n    ownerMessage = `CRITICAL: ${vendorId} missed delivery for ${sku} (${delayDays}d delay). Cancellation warning triggered.`;\n  } else if (dayOfMonth === 12 && delayDays <= 2) {\n    priority = \"medium\";\n    action = \"first_vendor_followup\";\n    ownerMessage = `MEDIUM: First follow-up queued for ${vendorId} on ${sku} (day 12).`;\n  } else if (dayOfMonth >= 14 || delayDays >= 2) {\n    priority = \"high\";\n    action = \"secondary_reminder_and_owner_alert\";\n    ownerMessage = `HIGH: Secondary reminder sent to ${vendorId} for ${sku} (day ${dayOfMonth}).`;\n  } else if (dayOfMonth >= 12 || delayDays === 1) {\n    priority = \"medium\";\n    action = \"first_vendor_followup\";\n    ownerMessage = `MEDIUM: First follow-up queued for ${vendorId} on ${sku}.`;\n  }\n}\n\nif (eventType === \"inventory_tick\" && stockLeft < predictedDemand) {\n  priority = \"high\";\n  action = \"reorder_and_markdown_check\";\n  ownerMessage = `LOW STOCK: ${sku} has ${stockLeft} left vs ${predictedDemand} demand.`;\n}\n\nif (eventType === \"purchase_order\") {\n  priority = \"high\";\n  action = \"send_purchase_order\";\n  ownerMessage = `APPROVED ORDER: ${vendorId}, please supply ${payload.quantity} units of ${sku}. Delay risk: ${payload.delay_risk}.`;\n}\n\nreturn [{\n  json: {\n    event_type: eventType,\n    sku,\n    vendor_id: vendorId,\n    priority,\n    action,\n    owner_message: ownerMessage || `Processed ${eventType} for ${sku}`,\n    raw: payload\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e5bd3bb8-1b24-447a-98fc-bf52f0dc7113",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "=RetailIQ Alert: {{ $json.raw.sku }}",
+        "message": "={{ $json.owner_message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "4fef6775-6836-47cb-a8c9-9494954f7fcd",
+      "name": "Send a message"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
