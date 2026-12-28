@@ -186,3 +186,30 @@ plan["order_qty"] = (plan["needed"] - plan["stock"]).clip(lower=0).astype(int)
 st.dataframe(plan, hide_index=True)
 st.info(combos[festival])
 st.caption("Boost values are assumptions, not learned from past festival data.")
+
+# new product detection
+st.subheader("New product detection")
+names = inv["product"].tolist()
+if os.path.exists("data/ramzan_items.csv"):
+    names += pd.read_csv("data/ramzan_items.csv")["product"].tolist()
+history = sales.groupby("product")["date"].nunique()
+new = pd.DataFrame({"product": names})
+new["sales_history_days"] = new["product"].map(history).fillna(0).astype(int)
+new = new[new["sales_history_days"] < 30]
+if new.empty:
+    st.success("No new products.")
+else:
+    st.dataframe(new, hide_index=True)
+    st.warning("New items: order small quantities first and review sales weekly.")
+
+
+# damage and returns
+st.subheader("Damage and returns")
+dr = pd.read_csv("data/damage_returns.csv")
+dr["loss"] = dr["quantity"] * dr["product"].map(inv.set_index("product")["price"])
+d1, d2 = st.columns(2)
+d1.metric("Damaged or returned units", int(dr["quantity"].sum()))
+d2.metric("Estimated loss", f"{dr['loss'].sum():,.0f}")
+st.dataframe(dr, hide_index=True)
+st.bar_chart(dr.groupby("product")["loss"].sum())
+st.caption("Sample records for demonstration.")
