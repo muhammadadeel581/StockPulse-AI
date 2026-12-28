@@ -62,3 +62,30 @@ if photo:
     prob = load_fruit_model().predict(x)[0]
     st.image(img, width=300)
     st.success(f"{CLASSES[prob.argmax()]} ({prob.max():.0%})")
+
+
+
+# purchase orders and agent report
+import json
+import os
+
+st.subheader("Purchase orders")
+if os.path.exists("reports/orders.json"):
+    with open("reports/orders.json", encoding="utf-8") as file:
+        orders = pd.DataFrame(json.load(file))
+    if orders.empty:
+        st.info("No orders needed.")
+    else:
+        st.dataframe(orders.drop(columns="contract", errors="ignore"),
+                     hide_index=True)
+else:
+    st.info("No orders file yet.")
+
+st.subheader("AI agent report")
+if os.path.exists("reports/agent_report.md"):
+    with open("reports/agent_report.md", encoding="utf-8") as file:
+        report = file.read()
+    with st.expander("Show report"):
+        st.markdown(report)
+else:
+    st.info("No agent report yet.")
