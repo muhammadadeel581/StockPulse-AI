@@ -213,3 +213,27 @@ d2.metric("Estimated loss", f"{dr['loss'].sum():,.0f}")
 st.dataframe(dr, hide_index=True)
 st.bar_chart(dr.groupby("product")["loss"].sum())
 st.caption("Sample records for demonstration.")
+
+
+# vendor late delivery
+st.subheader("Vendor late delivery")
+deliveries = pd.read_csv("data/deliveries.csv")
+score = deliveries.groupby("vendor")["delayed"].agg(["count", "sum"]).reset_index()
+score.columns = ["vendor", "deliveries", "late"]
+score["reliability_score"] = (100 * (1 - score["late"] / score["deliveries"])).round(1)
+st.dataframe(score.sort_values("reliability_score", ascending=False), hide_index=True)
+
+late_vendor = st.selectbox("Delivery vendor", score["vendor"])
+day = st.slider("Day of month", 1, 31, 12)
+delay = st.slider("Delay (days)", 0, 10, 1)
+
+if delay == 0:
+    st.success(f"{late_vendor}: delivery on time, no action.")
+elif delay >= 4 or day >= 15:
+    st.error(f"{late_vendor}: cancel warning, reassign the order to another vendor.")
+elif day == 12 and delay <= 2:
+    st.info(f"{late_vendor}: first follow-up (day 12).")
+elif day >= 14 or delay >= 2:
+    st.warning(f"{late_vendor}: second reminder and alert the owner.")
+else:
+    st.info(f"{late_vendor}: first follow-up.")
