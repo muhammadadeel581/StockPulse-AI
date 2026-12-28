@@ -28,3 +28,14 @@ for order in orders:
 
 with open("reports/orders.json", "w") as file:
     json.dump(orders, file, indent=2)
+
+# logging
+import logging
+
+os.makedirs("logs", exist_ok=True)
+logging.basicConfig(filename="logs/stockpulse.log", level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(message)s")
+for order in orders:
+    logging.info("Order %s | %s | %s units | %s", order["product"],
+                 order["vendor"], order["quantity"], order["status"])
+print("Log saved: logs/stockpulse.log")
