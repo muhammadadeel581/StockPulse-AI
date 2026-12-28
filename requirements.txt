@@ -5,3 +5,6 @@ pillow==13.0.0
 scikit-learn==1.10.0
 streamlit==1.69.0
 tensorflow==2.22.0
+faiss-cpu==1.16.1
+fastembed==0.10.0
+pypdf==7.4.2

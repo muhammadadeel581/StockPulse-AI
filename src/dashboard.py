@@ -89,3 +89,46 @@ if os.path.exists("reports/agent_report.md"):
         st.markdown(report)
 else:
     st.info("No agent report yet.")
+
+    
+
+# contract search (RAG)
+import glob
+import re
+import faiss
+from fastembed import TextEmbedding
+from pypdf import PdfReader
+
+
+@st.cache_resource
+def load_contracts():
+    embedder = TextEmbedding("sentence-transformers/all-MiniLM-L6-v2")
+    chunks = []
+    for path in sorted(glob.glob("data/contracts/*.pdf")):
+        vendor = os.path.basename(path).replace(".pdf", "")
+        text = "\n".join(p.extract_text() for p in PdfReader(path).pages)
+        for clause in re.split(r"\n\s*(?=[1-5]\. [A-Z])", text)[1:]:
+            chunks.append((vendor, " ".join(clause.split())))
+    vectors = np.array(list(embedder.embed([f"{v}: {c}" for v, c in chunks])),
+                       dtype="float32")
+    faiss.normalize_L2(vectors)
+    index = faiss.IndexFlatIP(vectors.shape[1])
+    index.add(vectors)
+    return embedder, chunks, index
+
+
+st.subheader("Contract search (RAG)")
+vendor_choice = st.selectbox("Vendor", ["All vendors", "Vendor_A",
+                                        "Vendor_B", "Vendor_C"])
+question = st.text_input("Ask about delivery, penalty or returns",
+                         "What is the late delivery penalty?")
+if question:
+    embedder, chunks, index = load_contracts()
+    q = np.array(list(embedder.embed([question])), dtype="float32")
+    faiss.normalize_L2(q)
+    _, ids = index.search(q, len(chunks))
+    results = [chunks[i] for i in ids[0]]
+    if vendor_choice != "All vendors":
+        results = [r for r in results if r[0] == vendor_choice]
+    for vendor, clause in results[:3]:
+        st.info(f"**{vendor}:** {clause}")
