@@ -152,3 +152,37 @@ if dead.empty:
 else:
     st.dataframe(dead, hide_index=True)
     st.warning("Suggestion: give a discount or stop reordering these items.")
+
+    
+
+# Ramzan and Eid planner
+st.subheader("Ramzan and Eid planner")
+boosts = {
+    "Ramzan": {"Banana": 1.8, "Apple": 1.5, "Milk": 1.5, "Potato": 1.4,
+               "Cooking Oil": 1.6},
+    "Eid ul-Fitr": {"Milk": 2.0, "Rice": 1.5, "Cooking Oil": 1.4,
+                    "Apple": 1.3},
+    "Eid ul-Adha": {"Tomato": 1.8, "Potato": 1.4, "Rice": 1.6,
+                    "Cooking Oil": 1.7},
+}
+combos = {
+    "Ramzan": "Iftar pack: Banana + Apple + Milk",
+    "Eid ul-Fitr": "Sweet dish pack: Milk + Rice",
+    "Eid ul-Adha": "BBQ and biryani pack: Rice + Tomato + Cooking Oil",
+}
+festival = st.selectbox("Festival", list(boosts))
+days = st.slider("Days to plan", 3, 30, 7)
+
+recent = sales[sales["date"] > sales["date"].max() - pd.Timedelta(days=30)]
+daily = recent.groupby("product")["units_sold"].mean()
+plan = inv[["product", "stock"]].copy()
+plan["normal_per_day"] = plan["product"].map(daily).round(1)
+plan["boost"] = plan["product"].map(boosts[festival]).fillna(1.0)
+if festival == "Ramzan" and os.path.exists("data/ramzan_items.csv"):
+    extra = pd.read_csv("data/ramzan_items.csv")
+    plan = pd.concat([plan, extra], ignore_index=True)
+plan["needed"] = (plan["normal_per_day"] * plan["boost"] * days).round().astype(int)
+plan["order_qty"] = (plan["needed"] - plan["stock"]).clip(lower=0).astype(int)
+st.dataframe(plan, hide_index=True)
+st.info(combos[festival])
+st.caption("Boost values are assumptions, not learned from past festival data.")
