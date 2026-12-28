@@ -132,3 +132,23 @@ if question:
         results = [r for r in results if r[0] == vendor_choice]
     for vendor, clause in results[:3]:
         st.info(f"**{vendor}:** {clause}")
+
+        
+
+# dead and slow stock
+st.subheader("Dead and slow stock")
+limit = st.slider("Slow if stock lasts more than (days)", 5, 30, 10)
+
+last_30 = sales[sales["date"] > sales["date"].max() - pd.Timedelta(days=30)]
+sold = last_30.groupby("product")["units_sold"].sum()
+dead = inv[["product", "stock"]].copy()
+dead["sold_30_days"] = dead["product"].map(sold).fillna(0).astype(int)
+dead["stock_days"] = (dead["stock"] / (dead["sold_30_days"] / 30)).round(1)
+dead["type"] = np.where(dead["sold_30_days"] == 0, "DEAD", "SLOW")
+dead = dead[(dead["sold_30_days"] == 0) | (dead["stock_days"] > limit)]
+
+if dead.empty:
+    st.success("No dead or slow stock.")
+else:
+    st.dataframe(dead, hide_index=True)
+    st.warning("Suggestion: give a discount or stop reordering these items.")
