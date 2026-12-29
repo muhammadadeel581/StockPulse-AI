@@ -251,3 +251,17 @@ if exp.empty:
 else:
     st.dataframe(exp.sort_values("days_to_expiry"), hide_index=True)
     st.caption("20% if expiry is within 10 days, 10% within 14 days. Low stock items get no discount.")
+
+
+# best sellers and revenue
+st.subheader("Best sellers and revenue (last 30 days)")
+month = sales[sales["date"] > sales["date"].max() - pd.Timedelta(days=30)]
+best = month.groupby("product")["units_sold"].sum().reset_index()
+best["price"] = best["product"].map(inv.set_index("product")["price"])
+best["revenue"] = best["units_sold"] * best["price"]
+best = best.sort_values("revenue", ascending=False)
+b1, b2 = st.columns(2)
+b1.metric("Most sold", best.loc[best["units_sold"].idxmax(), "product"])
+b2.metric("Total revenue", f"{best['revenue'].sum():,.0f}")
+st.dataframe(best, hide_index=True)
+st.bar_chart(best.set_index("product")["revenue"])
