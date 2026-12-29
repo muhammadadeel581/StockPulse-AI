@@ -294,3 +294,62 @@ if os.path.exists("reports/orders.json"):
     st.download_button("Download purchase orders",
                        order_list.to_csv(index=False).encode("utf-8-sig"),
                        "purchase_orders.csv", "text/csv")
+
+
+# ai chatbot
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+st.subheader("AI chatbot")
+with st.form("chat_form"):
+    query = st.text_input("Ask about stock, sales or vendors")
+    asked = st.form_submit_button("Ask")
+
+if asked and query.strip():
+    key = os.getenv("GEMINI_API_KEY")
+    count = st.session_state.get("asked_count", 0)
+    if not key:
+        st.warning("GEMINI_API_KEY is not set.")
+    elif count >= 10:
+        st.warning("Question limit reached for this session.")
+    else:
+        prompt = f"""You are the assistant of a retail store.
+Answer only from the data below, in a few short sentences.
+If the data does not have the answer, say you do not know.
+Reply in the language of the question.
+
+INVENTORY AND FORECAST:
+{table.to_csv(index=False)}
+BEST SELLERS, LAST 30 DAYS:
+{best.to_csv(index=False)}
+VENDORS:
+{score.to_csv(index=False)}
+SAMPLE CATALOG:
+{catalog.to_csv(index=False)}
+QUESTION: {query[:300]}"""
+        try:
+            st.session_state["asked_count"] = count + 1
+            client = genai.Client(api_key=key)
+            names = ["gemini-3.6-flash"]
+            skip = ["image", "tts", "audio", "live", "embedding"]
+            others = [m.name.split("/")[-1] for m in client.models.list()
+                      if "flash" in m.name
+                      and "generateContent" in (m.supported_actions or [])
+                      and not any(word in m.name for word in skip)]
+            names += [n for n in sorted(others, reverse=True) if n not in names][:4]
+            problem = ""
+            with st.spinner("Thinking..."):
+                for name in names:
+                    try:
+                        reply = client.models.generate_content(
+                            model=name, contents=prompt)
+                        st.info(reply.text or "No answer. Try another question.")
+                        st.caption(f"Model: {name}")
+                        break
+                    except Exception as error:
+                        problem = f"{type(error).__name__} {getattr(error, 'code', '')}"
+                else:
+                    st.error(f"AI is busy ({problem}). Try again in a few minutes.")
+        except Exception as error:
+            st.error(f"AI is not available right now ({type(error).__name__} {getattr(error, 'code', '')}).")

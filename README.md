@@ -58,3 +58,4 @@ Create a `.env` file with `GEMINI_API_KEY` and `N8N_WEBHOOK_URL`.
 - Best sellers and revenue (last 30 days)
 - Supermarket categories with low stock alert (sample catalog)
 - CSV download for low stock list and purchase orders
+- AI chatbot on stock, sales and vendor data (Gemini, with backup models)
