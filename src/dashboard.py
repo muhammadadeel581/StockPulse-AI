@@ -237,3 +237,17 @@ elif day >= 14 or delay >= 2:
     st.warning(f"{late_vendor}: second reminder and alert the owner.")
 else:
     st.info(f"{late_vendor}: first follow-up.")
+
+
+# expiry alert and discount
+st.subheader("Expiry alert and discount")
+exp = table[["product", "stock", "days_to_expiry", "days_left", "price"]].copy()
+exp["discount_%"] = np.where(exp["days_to_expiry"] <= 10, 20,
+                             np.where(exp["days_to_expiry"] <= 14, 10, 0))
+exp = exp[(exp["discount_%"] > 0) & (exp["days_left"] >= 3)]
+exp["new_price"] = (exp["price"] * (1 - exp["discount_%"] / 100)).round()
+if exp.empty:
+    st.success("No item needs a discount.")
+else:
+    st.dataframe(exp.sort_values("days_to_expiry"), hide_index=True)
+    st.caption("20% if expiry is within 10 days, 10% within 14 days. Low stock items get no discount.")
