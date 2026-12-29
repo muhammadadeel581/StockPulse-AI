@@ -50,3 +50,11 @@ Create a `.env` file with `GEMINI_API_KEY` and `N8N_WEBHOOK_URL`.
 - Festival boost values are assumptions.
 - The delay risk model is weak on this data.
 - The fruit model covers apples, bananas and oranges only.
+
+
+## Latest dashboard features
+
+- Expiry alert with suggested discount
+- Best sellers and revenue (last 30 days)
+- Supermarket categories with low stock alert (sample catalog)
+- CSV download for low stock list and purchase orders

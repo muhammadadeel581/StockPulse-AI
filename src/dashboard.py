@@ -280,3 +280,17 @@ k2.metric("Low stock items", int((shown["stock"] < level).sum()))
 k3.metric("Stock value", f"{(shown['stock'] * shown['price']).sum():,.0f}")
 st.dataframe(shown, hide_index=True)
 st.caption("Sample catalog. The demand model is trained on 8 products only.")
+
+
+# download lists
+st.subheader("Download lists (Excel)")
+low = shown[shown["status"] == "LOW STOCK"]
+st.download_button("Download low stock list",
+                   low.to_csv(index=False).encode("utf-8-sig"),
+                   "low_stock.csv", "text/csv")
+if os.path.exists("reports/orders.json"):
+    with open("reports/orders.json", encoding="utf-8") as file:
+        order_list = pd.DataFrame(json.load(file))
+    st.download_button("Download purchase orders",
+                       order_list.to_csv(index=False).encode("utf-8-sig"),
+                       "purchase_orders.csv", "text/csv")
