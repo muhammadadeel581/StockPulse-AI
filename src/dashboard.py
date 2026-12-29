@@ -265,3 +265,18 @@ b1.metric("Most sold", best.loc[best["units_sold"].idxmax(), "product"])
 b2.metric("Total revenue", f"{best['revenue'].sum():,.0f}")
 st.dataframe(best, hide_index=True)
 st.bar_chart(best.set_index("product")["revenue"])
+
+
+# supermarket categories
+st.subheader("Supermarket categories")
+catalog = pd.read_csv("data/catalog.csv")
+category = st.selectbox("Category", ["All"] + sorted(catalog["category"].unique()))
+level = st.slider("Low stock if stock is below", 5, 50, 15)
+shown = catalog if category == "All" else catalog[catalog["category"] == category]
+shown = shown.assign(status=np.where(shown["stock"] < level, "LOW STOCK", "OK"))
+k1, k2, k3 = st.columns(3)
+k1.metric("Items", len(shown))
+k2.metric("Low stock items", int((shown["stock"] < level).sum()))
+k3.metric("Stock value", f"{(shown['stock'] * shown['price']).sum():,.0f}")
+st.dataframe(shown, hide_index=True)
+st.caption("Sample catalog. The demand model is trained on 8 products only.")

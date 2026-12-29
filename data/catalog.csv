@@ -1,0 +1,54 @@
+category,product,stock,price
+Grocery,Flour 10kg,40,1400
+Grocery,Basmati Rice 5kg,25,1750
+Grocery,Sugar 1kg,150,160
+Grocery,Salt 800g,90,60
+Grocery,Dal Chana 1kg,12,320
+Grocery,Dal Masoor 1kg,45,340
+Grocery,Ghee 1kg,30,580
+Grocery,Tea 450g,8,950
+Grocery,Red Chilli 200g,60,220
+Grocery,Turmeric 200g,55,150
+Dairy,Milk 1L,120,280
+Dairy,Yogurt 500g,9,150
+Dairy,Butter 200g,35,520
+Dairy,Cheese 200g,22,650
+Dairy,Cream 200ml,40,190
+Dairy,Eggs Dozen,70,330
+Beverages,Cold Drink 1.5L,110,200
+Beverages,Mineral Water 1.5L,200,90
+Beverages,Juice 1L,45,320
+Beverages,Rooh Afza,40,480
+Beverages,Jam-e-Shirin,11,450
+Beverages,Drink Powder,50,550
+Beverages,Green Tea,30,300
+Snacks,Biscuits,180,60
+Snacks,Chips,160,50
+Snacks,Nimko 400g,6,260
+Snacks,Chocolate,90,100
+Snacks,Noodles,140,70
+Snacks,Ketchup 800g,35,380
+Snacks,Jam 440g,28,420
+Household,Detergent 1kg,60,620
+Household,Dishwash Bar,100,80
+Household,Floor Cleaner,25,350
+Household,Toilet Cleaner,7,280
+Household,Tissue Box,75,180
+Household,Garbage Bags,50,220
+Household,Matchbox Pack,130,40
+Personal Care,Soap,200,110
+Personal Care,Shampoo 360ml,32,690
+Personal Care,Toothpaste,65,260
+Personal Care,Toothbrush,80,120
+Personal Care,Hair Oil 200ml,27,340
+Personal Care,Hand Wash,10,310
+Frozen,Chicken Nuggets,20,750
+Frozen,Frozen Paratha,45,380
+Frozen,Samosa Pack,5,420
+Frozen,French Fries 1kg,18,680
+Frozen,Kabab Pack,14,720
+Frozen,Ice Cream 1L,24,550
+Baby Care,Diapers Pack,16,1250
+Baby Care,Baby Wipes,38,290
+Baby Care,Baby Lotion,13,480
+Baby Care,Feeding Bottle,21,350
