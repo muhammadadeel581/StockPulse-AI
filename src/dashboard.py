@@ -353,3 +353,65 @@ QUESTION: {query[:300]}"""
                     st.error(f"AI is busy ({problem}). Try again in a few minutes.")
         except Exception as error:
             st.error(f"AI is not available right now ({type(error).__name__} {getattr(error, 'code', '')}).")
+
+
+# shelf item scan
+import io
+from google.genai import types
+
+st.subheader("Shelf item scan")
+shelf = st.file_uploader("Upload a shelf or basket photo",
+                         type=["jpg", "jpeg", "png"], key="shelf_photo")
+if shelf:
+    picture = Image.open(shelf).convert("RGB")
+    picture.thumbnail((1600, 1600))
+    st.image(picture, width=400)
+    if st.button("Scan items"):
+        key = os.getenv("GEMINI_API_KEY")
+        if not key:
+            st.warning("GEMINI_API_KEY is not set.")
+        else:
+            buffer = io.BytesIO()
+            picture.save(buffer, format="JPEG")
+            ask = ('List the store products visible in this photo. Return only a JSON list '
+                   'like [{"item": "Cooking Oil", "count": 3}]. Count only what is visible. '
+                   'Ignore people. Return [] if there are no products.')
+            try:
+                client = genai.Client(api_key=key)
+                skip = ["image", "tts", "audio", "live", "embedding"]
+                others = [m.name.split("/")[-1] for m in client.models.list()
+                          if "flash" in m.name
+                          and "generateContent" in (m.supported_actions or [])
+                          and not any(word in m.name for word in skip)]
+                names = ["gemini-3.6-flash"]
+                names += [n for n in sorted(others, reverse=True) if n not in names][:4]
+                found, problem = None, ""
+                with st.spinner("Scanning..."):
+                    for name in names:
+                        try:
+                            reply = client.models.generate_content(
+                                model=name,
+                                contents=[types.Part.from_bytes(data=buffer.getvalue(),
+                                                                mime_type="image/jpeg"), ask],
+                                config=types.GenerateContentConfig(
+                                    response_mime_type="application/json"))
+                            found = pd.DataFrame(json.loads(reply.text), columns=["item", "count"])
+                            break
+                        except Exception as error:
+                            problem = f"{type(error).__name__} {getattr(error, 'code', '')}"
+                if found is None:
+                    st.error(f"AI is busy ({problem}). Try again in a few minutes.")
+                elif found.empty:
+                    st.info("No products found in this photo.")
+                else:
+                    st.session_state["shelf_result"] = (shelf.file_id, found, name)
+            except Exception as error:
+                st.error(f"AI is not available right now ({type(error).__name__} {getattr(error, 'code', '')}).")
+
+    saved = st.session_state.get("shelf_result")
+    if saved and saved[0] == shelf.file_id:
+        st.dataframe(saved[1], hide_index=True)
+        st.caption(f"Model: {saved[2]}. Counts are approximate, please check them.")
+        st.download_button("Download shelf list",
+                           saved[1].to_csv(index=False).encode("utf-8-sig"),
+                           "shelf_items.csv", "text/csv")
