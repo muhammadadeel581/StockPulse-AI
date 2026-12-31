@@ -377,14 +377,15 @@ if shelf:
                    'like [{"item": "Cooking Oil", "count": 3}]. Count only what is visible. '
                    'Ignore people. Return [] if there are no products.')
             try:
-                client = genai.Client(api_key=key)
+                client = genai.Client(api_key=key,
+                                      http_options=types.HttpOptions(timeout=30000))
                 skip = ["image", "tts", "audio", "live", "embedding"]
                 others = [m.name.split("/")[-1] for m in client.models.list()
                           if "flash" in m.name
                           and "generateContent" in (m.supported_actions or [])
                           and not any(word in m.name for word in skip)]
-                names = ["gemini-3.6-flash"]
-                names += [n for n in sorted(others, reverse=True) if n not in names][:4]
+                names = ["gemini-flash-lite-latest", "gemini-3.6-flash"]
+                names += [n for n in sorted(others, reverse=True) if n not in names][:1]
                 found, problem = None, ""
                 with st.spinner("Scanning..."):
                     for name in names:
@@ -410,7 +411,7 @@ if shelf:
 
     saved = st.session_state.get("shelf_result")
     if saved and saved[0] == shelf.file_id:
-        st.dataframe(saved[1], hide_index=True)
+        st.dataframe(saved[1], hide_index=True, width="content")
         st.caption(f"Model: {saved[2]}. Counts are approximate, please check them.")
         st.download_button("Download shelf list",
                            saved[1].to_csv(index=False).encode("utf-8-sig"),
