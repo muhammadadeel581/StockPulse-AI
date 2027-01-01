@@ -416,3 +416,65 @@ if shelf:
         st.download_button("Download shelf list",
                            saved[1].to_csv(index=False).encode("utf-8-sig"),
                            "shelf_items.csv", "text/csv")
+
+
+# bill scanner
+from langchain_core.output_parsers import JsonOutputParser
+
+st.subheader("Bill scanner")
+bill = st.file_uploader("Upload a vendor bill photo",
+                        type=["jpg", "jpeg", "png"], key="bill_photo")
+if bill:
+    page_image = Image.open(bill).convert("RGB")
+    page_image.thumbnail((2000, 2000))
+    st.image(page_image, width=400)
+    if st.button("Read bill"):
+        key = os.getenv("GEMINI_API_KEY")
+        if not key:
+            st.warning("GEMINI_API_KEY is not set.")
+        else:
+            buffer = io.BytesIO()
+            page_image.save(buffer, format="JPEG")
+            parser = JsonOutputParser()
+            ask = ('Read this shop bill. Return only a JSON list like '
+                   '[{"item": "Rice", "quantity": 2, "unit_price": 350}]. '
+                   'Use numbers only for quantity and unit_price. Do not include total lines. '
+                   'Do not guess: use null if a value cannot be read. Return [] if this is not a bill.')
+            try:
+                client = genai.Client(api_key=key,
+                                      http_options=types.HttpOptions(timeout=30000))
+                rows, problem = None, ""
+                with st.spinner("Reading..."):
+                    for name in ["gemini-flash-lite-latest", "gemini-3.6-flash"]:
+                        try:
+                            reply = client.models.generate_content(
+                                model=name,
+                                contents=[types.Part.from_bytes(data=buffer.getvalue(),
+                                                                mime_type="image/jpeg"), ask])
+                            rows = pd.DataFrame(parser.parse(reply.text),
+                                                columns=["item", "quantity", "unit_price"])
+                            break
+                        except Exception as error:
+                            problem = f"{type(error).__name__} {getattr(error, 'code', '')}"
+                if rows is None:
+                    st.error(f"Could not read the bill ({problem}). Try again in a few minutes.")
+                elif rows.empty:
+                    st.info("No bill items found in this photo.")
+                else:
+                    st.session_state["bill_result"] = (bill.file_id, rows)
+            except Exception as error:
+                st.error(f"AI is not available right now ({type(error).__name__} {getattr(error, 'code', '')}).")
+
+    result = st.session_state.get("bill_result")
+    if result and result[0] == bill.file_id:
+        st.write("Check the values. You can correct them in the table.")
+        edited = st.data_editor(result[1], hide_index=True, width="content",
+                                key=f"bill_{bill.file_id}")
+        amount = (pd.to_numeric(edited["quantity"], errors="coerce")
+                  * pd.to_numeric(edited["unit_price"], errors="coerce"))
+        st.metric("Bill total", f"{amount.sum():,.0f}")
+        if amount.isna().any():
+            st.warning("Some values are missing, so the total is not complete.")
+        st.download_button("Download bill list",
+                           edited.assign(amount=amount).to_csv(index=False).encode("utf-8-sig"),
+                           "bill_items.csv", "text/csv")

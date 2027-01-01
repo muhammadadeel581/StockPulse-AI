@@ -10,3 +10,4 @@ fastembed==0.10.0
 pypdf==7.4.2
 google-genai==1.65.0
 python-dotenv==1.2.4
+langchain-core==1.9.8
