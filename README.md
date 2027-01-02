@@ -50,6 +50,7 @@ Create a `.env` file with `GEMINI_API_KEY` and `N8N_WEBHOOK_URL`.
 - Festival boost values are assumptions.
 - The delay risk model is weak on this data.
 - The fruit model covers apples, bananas and oranges only.
+- Photo tools that use Gemini can be wrong, so results need checking.
 
 
 ## Latest dashboard features
@@ -59,3 +60,6 @@ Create a `.env` file with `GEMINI_API_KEY` and `N8N_WEBHOOK_URL`.
 - Supermarket categories with low stock alert (sample catalog)
 - CSV download for low stock list and purchase orders
 - AI chatbot on stock, sales and vendor data (Gemini, with backup models)
+- Shelf item scan from a photo (Gemini)
+- Vendor bill scanner with bill total (Gemini, LangChain parser)
+- Fruit counter from a photo, in dozens, bunches or pieces (Gemini)
