@@ -54,6 +54,7 @@ def load_fruit_model():
 
 
 st.subheader("Fruit quality check")
+st.caption("This model checks only apple, banana and orange: fresh or rotten.")
 photo = st.file_uploader("Upload apple, banana or orange photo",
                          type=["jpg", "jpeg", "png"])
 if photo:
@@ -478,3 +479,104 @@ if bill:
         st.download_button("Download bill list",
                            edited.assign(amount=amount).to_csv(index=False).encode("utf-8-sig"),
                            "bill_items.csv", "text/csv")
+
+
+# fruit counter
+import time
+from PIL import ImageOps
+
+st.subheader("Fruit counter (photo)")
+basket = st.file_uploader("Upload a photo of fruits",
+                          type=["jpg", "jpeg", "png"], key="counter_file")
+if basket:
+    is_video = basket.name.lower().endswith((".mp4", ".mov"))
+    if is_video:
+        st.video(basket)
+    else:
+        view = ImageOps.exif_transpose(Image.open(basket)).convert("RGB")
+        view.thumbnail((1600, 1600))
+        st.image(view, width=500)
+    if st.button("Count fruits"):
+        key = os.getenv("GEMINI_API_KEY")
+        if not key:
+            st.warning("GEMINI_API_KEY is not set.")
+        elif is_video and basket.size > 100 * 1024 * 1024:
+            st.warning("This video is too big. Please upload a video under 100 MB.")
+        else:
+            ask = ('Identify every kind of fruit visible here. Check the whole picture so that '
+                   'no fruit is missed. In a video, do not count the same fruit twice. '
+                   'Bananas: count single bananas, unit piece. Grapes: count bunches, unit bunch, '
+                   'never single grapes. Cut slices: unit slice. All other fruits: unit piece. '
+                   'Return only a JSON list like [{"fruit": "Banana", "count": 12, "unit": "piece"}]. '
+                   'Return [] if there are no fruits.')
+            try:
+                client = genai.Client(api_key=key,
+                                      http_options=types.HttpOptions(timeout=120000))
+                found, problem = None, ""
+                with st.spinner("Looking at your fruits..."):
+                    uploaded = None
+                    if is_video:
+                        kind = "video/quicktime" if basket.name.lower().endswith(".mov") else "video/mp4"
+                        uploaded = client.files.upload(file=io.BytesIO(basket.getvalue()),
+                                                       config={"mime_type": kind})
+                        for _ in range(60):
+                            if uploaded.state.name != "PROCESSING":
+                                break
+                            time.sleep(2)
+                            uploaded = client.files.get(name=uploaded.name)
+                        media = uploaded
+                    else:
+                        buffer = io.BytesIO()
+                        view.save(buffer, format="JPEG")
+                        media = types.Part.from_bytes(data=buffer.getvalue(),
+                                                      mime_type="image/jpeg")
+                    for name in ["gemini-flash-lite-latest", "gemini-3.6-flash"]:
+                        try:
+                            reply = client.models.generate_content(
+                                model=name, contents=[media, ask],
+                                config=types.GenerateContentConfig(
+                                    response_mime_type="application/json"))
+                            found = pd.DataFrame(json.loads(reply.text), columns=["fruit", "count", "unit"])
+                            break
+                        except Exception as error:
+                            problem = f"{type(error).__name__} {getattr(error, 'code', '')}"
+                    if uploaded:
+                        try:
+                            client.files.delete(name=uploaded.name)
+                        except Exception:
+                            pass
+                if found is None:
+                    st.error(f"AI is busy ({problem}). Try again in a few minutes.")
+                else:
+                    st.session_state["counter_result"] = (basket.file_id, found)
+            except Exception as error:
+                st.error(f"AI is not available right now ({type(error).__name__} {getattr(error, 'code', '')}).")
+
+    answer = st.session_state.get("counter_result")
+    if answer and answer[0] == basket.file_id:
+        if answer[1].empty:
+            st.info("No fruits found.")
+        else:
+            rows = []
+            for fruit, count, unit in answer[1].itertuples(index=False):
+                number = pd.to_numeric(count, errors="coerce")
+                if pd.isna(number):
+                    text = "not sure"
+                else:
+                    number = int(number)
+                    dozens = round(number / 12)
+                    if "banana" in str(fruit).lower() and dozens and abs(number - 12 * dozens) <= 2:
+                        text = f"{dozens} dozen" if number == 12 * dozens else f"about {dozens} dozen"
+                    else:
+                        word = unit if unit in ["piece", "bunch", "slice"] else "piece"
+                        if number != 1:
+                            word += "es" if word == "bunch" else "s"
+                        text = f"{number} {word}"
+                rows.append({"fruit": fruit, "quantity": text})
+            result_table = pd.DataFrame(rows).groupby("fruit", sort=False, as_index=False)["quantity"].agg(", ".join)
+            st.metric("Kinds of fruit", len(result_table))
+            st.dataframe(result_table, hide_index=True, width="content")
+            st.caption("Counts are approximate, hidden fruits can be missed. Please check them.")
+            st.download_button("Download fruit list",
+                               result_table.to_csv(index=False).encode("utf-8-sig"),
+                               "fruit_count.csv", "text/csv")
